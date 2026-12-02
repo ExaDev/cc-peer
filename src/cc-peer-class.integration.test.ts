@@ -19,6 +19,7 @@ import {
   UnknownPeerError,
 } from "./errors.js";
 import { newMsgId } from "./domain/ids.js";
+import { SessionKindSchema, type SessionKind } from "./schemas/registry.js";
 
 /** Frames exceeding the receiver line cap are refused before the wire. */
 const MAX_FRAME_CHARS = 120_000;
@@ -49,6 +50,7 @@ function makePeer(
     name?: string;
     sessionId?: string;
     heartbeatMs?: number;
+    kind?: SessionKind;
     lstart?: (pid: number) => Promise<string | undefined>;
     logger?: (message: string) => void;
   }> = {},
@@ -60,6 +62,7 @@ function makePeer(
         ? { heartbeatMs: overrides.heartbeatMs }
         : {}),
       ...(overrides.logger !== undefined ? { logger: overrides.logger } : {}),
+      ...(overrides.kind !== undefined ? { kind: overrides.kind } : {}),
     },
     {
       transport: new UdsTransport(),
@@ -133,6 +136,28 @@ describe("CcPeer dependency-injected construction", () => {
     const entry = await store.read(process.pid);
     expect(entry?.ccPeerVersion).toBe(CC_PEER_VERSION);
     await peer.stop();
+  });
+
+  test("the registry entry's kind defaults to interactive and follows the kind option, for every kind the registry schema defines", async () => {
+    const defaultHome = await tempHome();
+    const defaultPeer = makePeer(defaultHome);
+    await defaultPeer.start();
+    const defaultEntry = await new FsRegistryStore({
+      homeDir: defaultHome,
+    }).read(process.pid);
+    expect(defaultEntry?.kind).toBe("interactive");
+    await defaultPeer.stop();
+
+    for (const kind of SessionKindSchema.options) {
+      const home = await tempHome();
+      const peer = makePeer(home, { kind });
+      await peer.start();
+      const entry = await new FsRegistryStore({ homeDir: home }).read(
+        process.pid,
+      );
+      expect(entry?.kind).toBe(kind);
+      await peer.stop();
+    }
   });
 
   test("on Windows, start() does not create a socket directory (a named pipe has none of its own)", async () => {

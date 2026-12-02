@@ -24,7 +24,7 @@ import type { RegistryStore } from "./ports/registry-store.js";
 import type { KeyStore } from "./ports/key-store.js";
 import type { ProcInfo } from "./ports/proc-info.js";
 import type { Clock } from "./ports/clock.js";
-import type { RegistryEntry } from "./schemas/registry.js";
+import type { RegistryEntry, SessionKind } from "./schemas/registry.js";
 import {
   AuthLineSchema,
   PeerIdleNoticeSchema,
@@ -56,6 +56,8 @@ export interface CcPeerOptions extends PathConfig {
   name?: string;
   sessionId?: string;
   heartbeatMs?: number;
+  /** The `kind` the peer's registry entry declares. Defaults to "interactive", which is what a peer that stands in for a user's own session wants; a peer that is infrastructure (a front door, a relay) declares a non-interactive kind so tools that list sessions by `kind === "interactive"` do not mistake it for one. */
+  kind?: SessionKind;
   logger?: (message: string) => void;
 }
 
@@ -177,7 +179,7 @@ export class CcPeer extends EventEmitter {
       ccPeerVersion: CC_PEER_VERSION,
       peerProtocol: 1,
       peerFeatures: ["notify_idle", "reply_across_default_dirs"],
-      kind: "interactive",
+      kind: this.options.kind ?? "interactive",
       entrypoint: "cli",
       pidDomain: process.platform,
       messagingSocketPath: socketPathForPid(process.pid, this.options),
