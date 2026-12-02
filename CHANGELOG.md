@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/ExaDev/cc-peer/compare/v1.6.8...v1.7.0) (2026-12-02)
+
+### Features
+
+* let a peer declare its registry kind ([0eb7eed](https://github.com/ExaDev/cc-peer/commit/0eb7eedfce94cc7d8faf9660cba287f4772b49ab))
+
 ## [1.6.8](https://github.com/ExaDev/cc-peer/compare/v1.6.7...v1.6.8) (2026-10-10)
 
 ## [1.6.7](https://github.com/ExaDev/cc-peer/compare/v1.6.6...v1.6.7) (2026-10-10)
